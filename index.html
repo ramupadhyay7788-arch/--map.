@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>India States Quiz</title>
+
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+<style>
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #e0f7fa, #fce4ec);
+        margin: 0;
+        padding: 0;
+        text-align: center;
+        color: #333;
+    }
+    h2, h3 {
+        margin: 20px 0;
+        color: #0d47a1;
+    }
+
+    #map {
+        height: 50vh;
+        width: 90%;
+        max-width: 1000px;
+        margin: 20px auto;
+        border: 5px solid #0d47a1;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+    #stateSelect, #quizBox, #resultBox {
+        display: none;
+        margin: 20px auto;
+        width: 90%;
+        max-width: 700px;
+        background: #ffffffdd;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        animation: fadeIn 1s ease-in;
+    }
+
+    select, button {
+        padding: 10px;
+        font-size: 16px;
+        border-radius: 10px;
+        border: 1px solid #0d47a1;
+        margin: 10px 5px;
+    }
+
+    button {
+        background-color: #0d47a1;
+        color: white;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+    button:hover { background-color: #1976d2; }
+
+    .questionBox {
+        text-align: left;
+        margin: 20px 0;
+        padding: 15px;
+        background: #e3f2fd;
+        border-radius: 10px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        animation: fadeIn 0.5s;
+    }
+    .optionBtn {
+    display: block;
+    width: 100%;
+    margin: 8px 0;
+    padding: 10px;
+    background-color: #e3f2fd; /* light blue background so it's always visible */
+    color: #0d47a1; /* text color */
+    border: 1px solid #0d47a1;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.optionBtn:hover {
+    background-color: #bbdefb; /* hover effect */
+    color: #0d47a1;
+}
+
+
+    #score {
+        font-size: 20px;
+        font-weight: bold;
+        color: #0d47a1;
+    }
+
+    @keyframes fadeIn {
+        0% {opacity: 0; transform: translateY(-10px);}
+        100% {opacity: 1; transform: translateY(0);}
+    }
+
+    @media(max-width:600px){
+        #map { height: 40vh; }
+        select, button { width: 80%; }
+    }
+</style>
+</head>
+<body>
+
+<h2>India States Quiz</h2>
+
+<!-- MAP -->
+<div id="map"></div>
+
+<!-- State selection -->
+<div id="stateSelect">
+    <h3>Select Your State / Union Territory</h3>
+    <select id="stateDropdown">
+        <option value="">-- Select --</option>
+        <!-- 36 States/UTs -->
+        <option value="AP">Andhra Pradesh</option>
+        <option value="AR">Arunachal Pradesh</option>
+        <option value="AS">Assam</option>
+        <option value="BR">Bihar</option>
+        <option value="CG">Chhattisgarh</option>
+        <option value="GA">Goa</option>
+        <option value="GJ">Gujarat</option>
+        <option value="HR">Haryana</option>
+        <option value="HP">Himachal Pradesh</option>
+        <option value="JH">Jharkhand</option>
+        <option value="KA">Karnataka</option>
+        <option value="KL">Kerala</option>
+        <option value="MP">Madhya Pradesh</option>
+        <option value="MH">Maharashtra</option>
+        <option value="MN">Manipur</option>
+        <option value="ML">Meghalaya</option>
+        <option value="MZ">Mizoram</option>
+        <option value="NL">Nagaland</option>
+        <option value="OD">Odisha</option>
+        <option value="PB">Punjab</option>
+        <option value="RJ">Rajasthan</option>
+        <option value="SK">Sikkim</option>
+        <option value="TN">Tamil Nadu</option>
+        <option value="TS">Telangana</option>
+        <option value="TR">Tripura</option>
+        <option value="UP">Uttar Pradesh</option>
+        <option value="UK">Uttarakhand</option>
+        <option value="WB">West Bengal</option>
+        <option value="DL">Delhi</option>
+        <option value="JK">Jammu & Kashmir</option>
+        <option value="LD">Lakshadweep</option>
+        <option value="PY">Puducherry</option>
+        <option value="CH">Chandigarh</option>
+        <option value="DN">Dadra & Nagar Haveli and Daman & Diu</option>
+        <option value="LA">Ladakh</option>
+        <option value="AN">Andaman & Nicobar Islands</option>
+    </select>
+    <br>
+    <button onclick="startQuiz()">Start Quiz</button>
+</div>
+
+<!-- Quiz Box -->
+<div id="quizBox">
+    <h3 id="quizState"></h3>
+    <div id="questionContainer" class="questionBox"></div>
+</div>
+
+<!-- Result -->
+<div id="resultBox">
+    <h3>Quiz Completed!</h3>
+    <div id="score"></div>
+    <button onclick="location.reload()">Restart</button>
+</div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+    // ----------- MAP -----------
+    var map = L.map('map').setView([22.9734, 78.6569], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+        maxZoom:18
+    }).addTo(map);
+
+    // Hide map after 5 seconds
+    setTimeout(() => {
+        document.getElementById("map").style.display="none";
+        document.getElementById("stateSelect").style.display="block";
+    },5000);
+
+    // ----------- QUESTIONS DATA (MCQ with answers) -----------
+    const quizData = {
+    AP: [
+        {q:"Capital of Andhra Pradesh?", options:["Amaravati","Vijayawada","Visakhapatnam","Guntur"], answer:"Amaravati"},
+        {q:"Famous river flowing through AP?", options:["Godavari","Krishna","Cauvery","Yamuna"], answer:"Godavari"},
+        {q:"Traditional dance form of AP?", options:["Kuchipudi","Bharatanatyam","Odissi","Kathak"], answer:"Kuchipudi"},
+        {q:"Major IT hub?", options:["Amaravati","Vijayawada","Visakhapatnam","Hyderabad"], answer:"Visakhapatnam"},
+        {q:"Popular festival?", options:["Sankranti","Onam","Durga Puja","Diwali"], answer:"Sankranti"}
+    ],
+    AR: [
+        {q:"Capital of Arunachal Pradesh?", options:["Itanagar","Naharlagun","Pasighat","Tawang"], answer:"Itanagar"},
+        {q:"Neighboring country?", options:["China","Nepal","Bhutan","Bangladesh"], answer:"China"},
+        {q:"Major tribe?", options:["Nyishi","Apatanis","Ahoms","Gonds"], answer:"Nyishi"},
+        {q:"Famous monastery?", options:["Tawang Monastery","Rumtek","Pemayangtse","Bomdila"], answer:"Tawang Monastery"},
+        {q:"Popular festival?", options:["Losar","Holi","Bihu","Lohri"], answer:"Losar"}
+    ],
+    AS: [
+        {q:"Capital of Assam?", options:["Guwahati","Dispur","Jorhat","Tezpur"], answer:"Dispur"},
+        {q:"Famous river?", options:["Brahmaputra","Godavari","Ganga","Krishna"], answer:"Brahmaputra"},
+        {q:"Tea is famous in?", options:["Assam","Kerala","Tamil Nadu","Karnataka"], answer:"Assam"},
+        {q:"Wildlife sanctuary?", options:["Kaziranga","Periyar","Sundarbans","Jim Corbett"], answer:"Kaziranga"},
+        {q:"Major festival?", options:["Bihu","Onam","Pongal","Durga Puja"], answer:"Bihu"}
+    ],
+    BR: [
+        {q:"Capital of Bihar?", options:["Patna","Gaya","Bhagalpur","Muzaffarpur"], answer:"Patna"},
+        {q:"Bodh Gaya is famous for?", options:["Buddhism","Hinduism","Jainism","Sikhism"], answer:"Buddhism"},
+        {q:"River flowing through Bihar?", options:["Ganga","Yamuna","Godavari","Krishna"], answer:"Ganga"},
+        {q:"Famous sweets?", options:["Litti Chokha","Rasgulla","Mysore Pak","Jalebi"], answer:"Litti Chokha"},
+        {q:"Historic kingdom?", options:["Magadha","Kalinga","Chola","Vijayanagara"], answer:"Magadha"}
+    ],
+    CG: [
+        {q:"Capital of Chhattisgarh?", options:["Raipur","Bhilai","Durg","Bilaspur"], answer:"Raipur"},
+        {q:"Famous mineral?", options:["Bauxite","Iron","Coal","Gold"], answer:"Bauxite"},
+        {q:"Waterfall?", options:["Chitrakote","Dudhsagar","Jog","Athirappilly"], answer:"Chitrakote"},
+        {q:"Tribal dance?", options:["Panthi","Bhangra","Garba","Kathak"], answer:"Panthi"},
+        {q:"Major tribe?", options:["Gonds","Santhals","Mizos","Bhils"], answer:"Gonds"}
+    ],
+    GA: [
+        {q:"Capital of Goa?", options:["Panaji","Margao","Vasco da Gama","Mapusa"], answer:"Panaji"},
+        {q:"Famous beach?", options:["Baga Beach","Marina","Juhu","Radhanagar"], answer:"Baga Beach"},
+        {q:"Famous festival?", options:["Shigmo","Holi","Bihu","Pongal"], answer:"Shigmo"},
+        {q:"Main language?", options:["Konkani","Marathi","Hindi","English"], answer:"Konkani"},
+        {q:"Popular food?", options:["Fish Curry","Rasgulla","Dhokla","Sambar"], answer:"Fish Curry"}
+    ],
+    GJ: [
+        {q:"Capital of Gujarat?", options:["Gandhinagar","Ahmedabad","Surat","Vadodara"], answer:"Gandhinagar"},
+        {q:"Famous statue?", options:["Statue of Unity","Gateway of India","Taj Mahal","Charminar"], answer:"Statue of Unity"},
+        {q:"Famous festival?", options:["Navratri","Diwali","Bihu","Onam"], answer:"Navratri"},
+        {q:"Popular food?", options:["Dhokla","Idli","Pongal","Rasgulla"], answer:"Dhokla"},
+        {q:"Major industry?", options:["Textile","Software","Automobile","Tourism"], answer:"Textile"}
+    ],
+    HR: [
+        {q:"Capital of Haryana?", options:["Chandigarh","Gurgaon","Panipat","Karnal"], answer:"Chandigarh"},
+        {q:"Popular sport?", options:["Wrestling","Football","Cricket","Hockey"], answer:"Wrestling"},
+        {q:"Famous city?", options:["Gurgaon","Faridabad","Panipat","Ambala"], answer:"Gurgaon"},
+        {q:"Folk dance?", options:["Ghoomar","Bhangra","Garba","Kathak"], answer:"Bhangra"},
+        {q:"Famous temple?", options:["Sheetla Mata","Vaishno Devi","Golden Temple","Meenakshi"], answer:"Sheetla Mata"}
+    ],
+    HP: [
+        {q:"Capital of Himachal Pradesh?", options:["Shimla","Dharamshala","Manali","Kullu"], answer:"Shimla"},
+        {q:"Famous valley?", options:["Kullu","Kangra","Spiti","Parvati"], answer:"Kangra"},
+        {q:"Famous fruit?", options:["Apple","Orange","Mango","Banana"], answer:"Apple"},
+        {q:"Hill station?", options:["Manali","Darjeeling","Ooty","Leh"], answer:"Manali"},
+        {q:"Popular temple?", options:["Jakhoo","Golden Temple","Tirupati","Vaishno Devi"], answer:"Jakhoo"}
+    ],
+    JH: [
+        {q:"Capital of Jharkhand?", options:["Ranchi","Jamshedpur","Dhanbad","Bokaro"], answer:"Ranchi"},
+        {q:"Famous waterfall?", options:["Hundru","Chitrakote","Jog","Dudhsagar"], answer:"Hundru"},
+        {q:"Major mineral?", options:["Coal","Gold","Iron","Bauxite"], answer:"Coal"},
+        {q:"Famous tribe?", options:["Santhals","Gonds","Mizos","Bhils"], answer:"Santhals"},
+        {q:"Industrial city?", options:["Jamshedpur","Ranchi","Dhanbad","Bokaro"], answer:"Jamshedpur"}
+    ],
+    KA: [
+        {q:"Capital of Karnataka?", options:["Bengaluru","Mysore","Mangalore","Hubli"], answer:"Bengaluru"},
+        {q:"Famous palace?", options:["Mysore Palace","Bangalore Palace","City Palace","Umaid Bhawan"], answer:"Mysore Palace"},
+        {q:"Traditional dance?", options:["Yakshagana","Bharatanatyam","Odissi","Kathak"], answer:"Yakshagana"},
+        {q:"IT hub?", options:["Bengaluru","Mysore","Mangalore","Hubli"], answer:"Bengaluru"},
+        {q:"Famous waterfall?", options:["Jog Falls","Athirappilly","Chitrakote","Dudhsagar"], answer:"Jog Falls"}
+    ],
+    KL: [
+        {q:"Capital of Kerala?", options:["Thiruvananthapuram","Kochi","Kozhikode","Kollam"], answer:"Thiruvananthapuram"},
+        {q:"Famous festival?", options:["Onam","Diwali","Bihu","Navratri"], answer:"Onam"},
+        {q:"Backwaters city?", options:["Alleppey","Kochi","Thiruvananthapuram","Kollam"], answer:"Alleppey"},
+        {q:"Traditional dance?", options:["Kathakali","Bharatanatyam","Odissi","Garba"], answer:"Kathakali"},
+        {q:"Famous food?", options:["Appam","Dhokla","Idli","Pongal"], answer:"Appam"}
+    ],
+    MP: [
+        {q:"Capital of Madhya Pradesh?", options:["Bhopal","Indore","Gwalior","Jabalpur"], answer:"Bhopal"},
+        {q:"Famous temples?", options:["Khajuraho","Kailash","Meenakshi","Vaishno Devi"], answer:"Khajuraho"},
+        {q:"Tiger reserve?", options:["Kanha","Bandhavgarh","Sundarbans","Gir"], answer:"Kanha"},
+        {q:"Major river?", options:["Narmada","Ganga","Godavari","Krishna"], answer:"Narmada"},
+        {q:"Famous city?", options:["Indore","Bhopal","Gwalior","Jabalpur"], answer:"Indore"}
+    ],
+    MH: [
+        {q:"Capital of Maharashtra?", options:["Mumbai","Pune","Nagpur","Nashik"], answer:"Mumbai"},
+        {q:"Bollywood city?", options:["Mumbai","Pune","Nagpur","Nashik"], answer:"Mumbai"},
+        {q:"Famous caves?", options:["Ajanta","Ellora","Elephanta","Karla"], answer:"Ajanta"},
+        {q:"Famous food?", options:["Vada Pav","Dhokla","Idli","Rasgulla"], answer:"Vada Pav"},
+        {q:"Festival celebrated widely?", options:["Ganesh Chaturthi","Diwali","Holi","Pongal"], answer:"Ganesh Chaturthi"}
+    ],
+    MN: [
+        {q:"Capital of Manipur?", options:["Imphal","Bishnupur","Thoubal","Churachandpur"], answer:"Imphal"},
+        {q:"Famous sport?", options:["Polo","Cricket","Football","Hockey"], answer:"Polo"},
+        {q:"Major festival?", options:["Yaoshang","Bihu","Onam","Navratri"], answer:"Yaoshang"},
+        {q:"Popular lake?", options:["Loktak","Dal","Phewa","Bhimtal"], answer:"Loktak"},
+        {q:"Traditional dance?", options:["Manipuri","Bharatanatyam","Odissi","Kathak"], answer:"Manipuri"}
+    ],
+    ML: [
+        {q:"Capital of Meghalaya?", options:["Shillong","Tura","Nongstoin","Mawlynnong"], answer:"Shillong"},
+        {q:"Wettest place?", options:["Cherrapunji","Mawsynram","Darjeeling","Leh"], answer:"Mawsynram"},
+        {q:"Root bridges located in?", options:["Cherrapunji","Shillong","Tura","Mawlynnong"], answer:"Cherrapunji"},
+        {q:"Famous tribe?", options:["Khasi","Garo","Bodo","Santhal"], answer:"Khasi"},
+        {q:"Popular fruit?", options:["Orange","Apple","Mango","Banana"], answer:"Orange"}
+    ],
+    MZ: [
+        {q:"Capital of Mizoram?", options:["Aizawl","Lunglei","Champhai","Serchhip"], answer:"Aizawl"},
+        {q:"Famous tribe?", options:["Mizo","Khasi","Garo","Santhal"], answer:"Mizo"},
+        {q:"Festival?", options:["Chapchar Kut","Bihu","Onam","Pongal"], answer:"Chapchar Kut"},
+        {q:"Traditional occupation?", options:["Agriculture","Fishing","Mining","Textiles"], answer:"Agriculture"},
+        {q:"Hilly region?", options:["Lush hills","Plains","Desert","Plateau"], answer:"Lush hills"}
+    ],
+    NL: [
+        {q:"Capital of Nagaland?", options:["Kohima","Dimapur","Mokokchung","Tuensang"], answer:"Kohima"},
+        {q:"Major festival?", options:["Hornbill","Bihu","Onam","Diwali"], answer:"Hornbill"},
+        {q:"Tribe?", options:["Nagas","Mizos","Khasi","Gonds"], answer:"Nagas"},
+        {q:"Language?", options:["Angami","Mizo","Khasi","Hindi"], answer:"Angami"},
+        {q:"Famous mountains?", options:["Naga Hills","Aravalli","Vindhya","Sahyadri"], answer:"Naga Hills"}
+    ],
+    OD: [
+        {q:"Capital of Odisha?", options:["Bhubaneswar","Cuttack","Puri","Rourkela"], answer:"Bhubaneswar"},
+        {q:"Famous temple?", options:["Lingaraj","Jagannath","Konark Sun","Brihadeeswarar"], answer:"Lingaraj"},
+        {q:"Traditional dance?", options:["Odissi","Kathak","Bharatanatyam","Garba"], answer:"Odissi"},
+        {q:"Popular beach?", options:["Chandipur","Baga","Marina","Radhanagar"], answer:"Chandipur"},
+        {q:"Festival?", options:["Rath Yatra","Onam","Bihu","Diwali"], answer:"Rath Yatra"}
+    ],
+    PB: [
+        {q:"Capital of Punjab?", options:["Chandigarh","Amritsar","Ludhiana","Patiala"], answer:"Chandigarh"},
+        {q:"Holy place?", options:["Golden Temple","Ajmer","Vaishno Devi","Kashi"], answer:"Golden Temple"},
+        {q:"Popular food?", options:["Makki di Roti & Sarson da Saag","Dhokla","Rasgulla","Pongal"], answer:"Makki di Roti & Sarson da Saag"},
+        {q:"Dance form?", options:["Bhangra","Garba","Ghoomar","Odissi"], answer:"Bhangra"},
+        {q:"Major river?", options:["Sutlej","Ganga","Yamuna","Godavari"], answer:"Sutlej"}
+    ],
+    RJ: [
+        {q:"Capital of Rajasthan?", options:["Jaipur","Udaipur","Jodhpur","Bikaner"], answer:"Jaipur"},
+        {q:"Famous desert?", options:["Thar","Sambhar","Rann","Kutch"], answer:"Thar"},
+        {q:"Famous fort?", options:["Amber Fort","Red Fort","Mehrangarh","Golconda"], answer:"Amber Fort"},
+        {q:"Traditional dance?", options:["Ghoomar","Garba","Bhangra","Kathak"], answer:"Ghoomar"},
+        {q:"Popular sweet?", options:["Ghevar","Rasgulla","Jalebi","Ladoo"], answer:"Ghevar"}
+    ],
+    SK: [
+        {q:"Capital of Sikkim?", options:["Gangtok","Namchi","Pelling","Mangan"], answer:"Gangtok"},
+        {q:"Famous monastery?", options:["Rumtek","Tawang","Pemayangtse","Bomdila"], answer:"Rumtek"},
+        {q:"Mountain range?", options:["Himalayas","Aravalli","Vindhya","Sahyadri"], answer:"Himalayas"},
+        {q:"Popular flower?", options:["Orchid","Rose","Lotus","Lily"], answer:"Orchid"},
+        {q:"Language?", options:["Nepali","Hindi","Bengali","Assamese"], answer:"Nepali"}
+    ],
+    TN: [
+        {q:"Capital of Tamil Nadu?", options:["Chennai","Coimbatore","Madurai","Tiruchirapalli"], answer:"Chennai"},
+        {q:"Temple city?", options:["Madurai","Thanjavur","Kanchipuram","Rameswaram"], answer:"Madurai"},
+        {q:"Dance form?", options:["Bharatanatyam","Kathak","Odissi","Kathakali"], answer:"Bharatanatyam"},
+        {q:"Famous dish?", options:["Idli","Dhokla","Appam","Dosa"], answer:"Dosa"},
+        {q:"Major festival?", options:["Pongal","Onam","Bihu","Diwali"], answer:"Pongal"}
+    ],
+    TS: [
+        {q:"Capital of Telangana?", options:["Hyderabad","Warangal","Karimnagar","Nizamabad"], answer:"Hyderabad"},
+        {q:"Famous monument?", options:["Charminar","Golconda Fort","Mecca Masjid","Qutb Shahi Tombs"], answer:"Charminar"},
+        {q:"Famous dish?", options:["Biryani","Dhokla","Pongal","Idli"], answer:"Biryani"},
+        {q:"Major river?", options:["Godavari","Krishna","Ganga","Yamuna"], answer:"Godavari"},
+        {q:"IT hub?", options:["Hyderabad","Warangal","Karimnagar","Nizamabad"], answer:"Hyderabad"}
+    ],
+    TR: [
+        {q:"Capital of Tripura?", options:["Agartala","Udaipur","Kohima","Aizawl"], answer:"Agartala"},
+        {q:"Famous palace?", options:["Ujjayanta","City Palace","Amer Fort","Mysore Palace"], answer:"Ujjayanta"},
+        {q:"Major tribe?", options:["Tripuri","Khasi","Mizo","Garo"], answer:"Tripuri"},
+        {q:"Handicrafts famous?", options:["Bamboo crafts","Brass work","Pashmina","Terracotta"], answer:"Bamboo crafts"},
+        {q:"Festival?", options:["Kharchi","Bihu","Onam","Diwali"], answer:"Kharchi"}
+    ],
+    UP: [
+        {q:"Capital of Uttar Pradesh?", options:["Lucknow","Kanpur","Varanasi","Agra"], answer:"Lucknow"},
+        {q:"Holy city?", options:["Varanasi","Mathura","Haridwar","Ayodhya"], answer:"Varanasi"},
+        {q:"Famous monument?", options:["Taj Mahal","Red Fort","Amber Fort","Charminar"], answer:"Taj Mahal"},
+        {q:"River flowing?", options:["Ganga","Yamuna","Godavari","Krishna"], answer:"Ganga"},
+        {q:"Festival?", options:["Diwali","Holi","Bihu","Onam"], answer:"Diwali"}
+    ],
+    UK: [
+        {q:"Capital of Uttarakhand?", options:["Dehradun","Nainital","Haridwar","Rishikesh"], answer:"Dehradun"},
+        {q:"Famous hill station?", options:["Mussoorie","Nainital","Manali","Darjeeling"], answer:"Mussoorie"},
+        {q:"Famous temple?", options:["Badrinath","Kedarnath","Haridwar","Rishikesh"], answer:"Badrinath"},
+        {q:"River flowing?", options:["Ganga","Yamuna","Godavari","Krishna"], answer:"Ganga"},
+        {q:"Wildlife sanctuary?", options:["Jim Corbett","Kaziranga","Gir","Periyar"], answer:"Jim Corbett"}
+    ],
+    WB: [
+        {q:"Capital of West Bengal?", options:["Kolkata","Darjeeling","Siliguri","Howrah"], answer:"Kolkata"},
+        {q:"Famous temple?", options:["Dakshineswar Kali","Jagannath","Meenakshi","Vaishno Devi"], answer:"Dakshineswar Kali"},
+        {q:"Famous festival?", options:["Durga Puja","Diwali","Bihu","Onam"], answer:"Durga Puja"},
+        {q:"Famous sweets?", options:["Rasgulla","Ladoo","Jalebi","Sandesh"], answer:"Rasgulla"},
+        {q:"River flowing?", options:["Hooghly","Ganga","Yamuna","Krishna"], answer:"Hooghly"}
+    ],
+    DL: [
+        {q:"Capital of India?", options:["Delhi","Mumbai","Kolkata","Chennai"], answer:"Delhi"},
+        {q:"Famous monument?", options:["Red Fort","Qutub Minar","India Gate","Lotus Temple"], answer:"Red Fort"},
+        {q:"Major market?", options:["Chandni Chowk","Connaught Place","Lajpat Nagar","Sarojini Nagar"], answer:"Chandni Chowk"},
+        {q:"River flowing?", options:["Yamuna","Ganga","Godavari","Krishna"], answer:"Yamuna"},
+        {q:"Famous festival?", options:["Diwali","Holi","Baisakhi","Onam"], answer:"Diwali"}
+    ],
+    JK: [
+        {q:"Capital of Jammu & Kashmir?", options:["Srinagar","Jammu","Leh","Kargil"], answer:"Srinagar"},
+        {q:"Famous lake?", options:["Dal Lake","Pangong Lake","Nainital Lake","Vembanad Lake"], answer:"Dal Lake"},
+        {q:"Famous mountain range?", options:["Himalayas","Vindhya","Aravalli","Sahyadri"], answer:"Himalayas"},
+        {q:"Famous festival?", options:["Amarnath Yatra","Onam","Bihu","Diwali"], answer:"Amarnath Yatra"},
+        {q:"Popular sport?", options:["Skiing","Cricket","Football","Hockey"], answer:"Skiing"}
+    ],
+    LD: [
+        {q:"Capital of Lakshadweep?", options:["Kavaratti","Agatti","Minicoy","Kadmat"], answer:"Kavaratti"},
+        {q:"Main occupation?", options:["Fishing","Agriculture","Mining","IT"], answer:"Fishing"},
+        {q:"Island group?", options:["Lakshadweep","Andaman","Nicobar","Maldives"], answer:"Lakshadweep"},
+        {q:"Famous coral reef?", options:["Bangaram Reef","Andaman Reef","Rameshwar Reef","Maldives Reef"], answer:"Bangaram Reef"},
+        {q:"Language spoken?", options:["Malayalam","Hindi","Tamil","English"], answer:"Malayalam"}
+    ],
+    PY: [
+        {q:"Capital of Puducherry?", options:["Puducherry","Karaikal","Yanam","Mahe"], answer:"Puducherry"},
+        {q:"Colonial influence?", options:["French","British","Portuguese","Dutch"], answer:"French"},
+        {q:"Famous beach?", options:["Promenade Beach","Marina","Baga","Radhanagar"], answer:"Promenade Beach"},
+        {q:"Local language?", options:["Tamil","Telugu","Malayalam","Hindi"], answer:"Tamil"},
+        {q:"Popular festival?", options:["Puducherry Carnival","Onam","Bihu","Navratri"], answer:"Puducherry Carnival"}
+    ],
+    CH: [
+        {q:"Capital of Chandigarh?", options:["Chandigarh","Panchkula","Mohali","Zirakpur"], answer:"Chandigarh"},
+        {q:"Planned city by?", options:["Le Corbusier","Lutyens","B. V. Doshi","Frank Lloyd Wright"], answer:"Le Corbusier"},
+        {q:"Famous garden?", options:["Rock Garden","Rose Garden","Mughal Garden","Lodi Garden"], answer:"Rock Garden"},
+        {q:"Major lake?", options:["Sukhna Lake","Dal Lake","Vembanad Lake","Naini Lake"], answer:"Sukhna Lake"},
+        {q:"Popular festival?", options:["Rose Festival","Diwali","Onam","Bihu"], answer:"Rose Festival"}
+    ],
+    DN: [
+        {q:"Capital of Dadra & Nagar Haveli and Daman & Diu?", options:["Daman","Diu","Silvassa","Vapi"], answer:"Silvassa"},
+        {q:"Famous tribal festival?", options:["Vagh Baras","Bihu","Navratri","Pongal"], answer:"Vagh Baras"},
+        {q:"Major industry?", options:["Textiles","IT","Automobile","Fishing"], answer:"Textiles"},
+        {q:"Popular river?", options:["Daman River","Dadra River","Daman Ganga","Mandovi"], answer:"Daman Ganga"},
+        {q:"Tourist spot?", options:["Diu Fort","Red Fort","Qutub Minar","Amer Fort"], answer:"Diu Fort"}
+    ],
+    LA: [
+        {q:"Capital of Ladakh?", options:["Leh","Kargil","Diskit","Drass"], answer:"Leh"},
+        {q:"Famous monastery?", options:["Thiksey","Rumtek","Tawang","Hemis"], answer:"Thiksey"},
+        {q:"Major river?", options:["Indus","Ganga","Yamuna","Brahmaputra"], answer:"Indus"},
+        {q:"Tourist attraction?", options:["Pangong Lake","Dal Lake","Vembanad Lake","Nainital Lake"], answer:"Pangong Lake"},
+        {q:"Popular festival?", options:["Hemis Festival","Losar","Onam","Bihu"], answer:"Hemis Festival"}
+    ],
+    AN: [
+        {q:"Capital of Andaman & Nicobar Islands?", options:["Port Blair","Havelock","Neil","Car Nicobar"], answer:"Port Blair"},
+        {q:"Famous cellular jail?", options:["Cellular Jail","Red Fort","Qutub Minar","Hawa Mahal"], answer:"Cellular Jail"},
+        {q:"Popular beach?", options:["Radhanagar","Marina","Baga","Promenade"], answer:"Radhanagar"},
+        {q:"Main occupation?", options:["Fishing","Agriculture","Mining","IT"], answer:"Fishing"},
+        {q:"Tourist attraction?", options:["Ross Island","Dal Lake","Naini Lake","Vembanad"], answer:"Ross Island"}
+    ]
+};
+
+
+    let currentQuiz=[], currentIndex=0, score=0;
+    function startQuiz(){
+        let state=document.getElementById("stateDropdown").value;
+        if(state===""){ alert("Select a state!"); return;}
+        document.getElementById("stateSelect").style.display="none";
+        document.getElementById("quizBox").style.display="block";
+        document.getElementById("quizState").innerText="Quiz: "+state;
+        currentQuiz=quizData[state];
+        currentIndex=0; score=0;
+        showQuestion();
+    }
+
+    function showQuestion(){
+        let qObj=currentQuiz[currentIndex];
+        let container=document.getElementById("questionContainer");
+        container.innerHTML=`<strong>Q${currentIndex+1}:</strong> ${qObj.q}`;
+        qObj.options.forEach(opt=>{
+            let btn=document.createElement("button");
+            btn.className="optionBtn";
+            btn.innerText=opt;
+            btn.onclick=function(){
+                if(opt===qObj.answer){ score++; }
+                currentIndex++;
+                if(currentIndex<currentQuiz.length){ showQuestion(); }
+                else{ showResult(); }
+            }
+            container.appendChild(btn);
+        });
+    }
+
+    function showResult(){
+        document.getElementById("quizBox").style.display="none";
+        document.getElementById("resultBox").style.display="block";
+        document.getElementById("score").innerText="Your Score: "+score+" / "+currentQuiz.length;
+    }
+</script>
+
+</body>
+</html>
